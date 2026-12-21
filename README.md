@@ -14,3 +14,11 @@ The script takes a password and scores it's strength based on length, uppercase,
 Outputs a score \['Weak', 'Medium' or 'Strong'\] and clearly labels which requirements were not met.  
   
 If a password.txt file is present in the current directory it is used as wordlist to check password against.
+
+## Internship
+
+This project was built during the remote [cybersecurity internship](https://www.skill-me-intern.in/internships/cybersecurity?utm_source=github&utm_medium=readme&utm_campaign=project_readme) at [SkillMe](https://www.skill-me-intern.in/?utm_source=github&utm_medium=readme). Each weekly milestone was reviewed and approved by the SkillMe team.
+
+[![SkillMe cybersecurity internship](https://img.shields.io/static/v1?label=SkillMe&message=cybersecurity%20internship&color=4f46e5)](https://www.skill-me-intern.in/portfolio.html?student_id=3414)
+
+Verified Proof of Work: https://www.skill-me-intern.in/portfolio.html?student_id=3414

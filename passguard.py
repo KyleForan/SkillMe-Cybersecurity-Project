@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 from getpass import getpass
+from typing import Literal
+import json
+
+type StrengthScore = Literal["Weak", "Medium", "Strong"]
 
 
 def has_upper(pw: str) -> bool:
@@ -37,32 +41,7 @@ def check_list(pw: str, file_name: str):
         return False
 
 
-if __name__ == "__main__":
-    usr_password: str = getpass("Enter password to verify: ")
-
-    length_score: int = check_length(usr_password)
-
-    uppercase_score: bool = has_upper(usr_password)
-    lowercase_score: bool = has_lower(usr_password)
-    digit_score: bool = has_digits(usr_password)
-    special_char_score: bool = has_special(usr_password)
-
-    common_password: bool = check_list(usr_password, "./password.txt")
-
-    total_score: int = (
-        length_score
-        + uppercase_score
-        + lowercase_score
-        + special_char_score
-        + digit_score
-    )
-
-    strength: str = (
-        "Strong" if total_score == 6 else "Medium" if total_score > 2 else "Weak"
-    )
-    if length_score == -2 or common_password:
-        strength = "Weak"
-
+def generate_report(scores: dict[str, int | bool], strength: StrengthScore):
     print(
         f"\n=============================\n"
         + f"Password Strength: {strength}\n"
@@ -70,14 +49,14 @@ if __name__ == "__main__":
         + f"[#] Hints",
     )
 
-    if common_password:
+    if scores["common_password"]:
         print("\n\033[91m[!] Password is too common try another\033[0m\n")
 
     for name, score in {
-        "Uppercase": uppercase_score,
-        "Lowercase": lowercase_score,
-        "Numeric": digit_score,
-        "Special": special_char_score,
+        "Uppercase": scores["uppercase_score"],
+        "Lowercase": scores["lowercase_score"],
+        "Numeric": scores["digit_score"],
+        "Special": scores["special_char_score"],
     }.items():
         print(
             f"[{ "✅" if score else "❌" }] {name} character{" not " if not score else " "}in password"
@@ -86,8 +65,42 @@ if __name__ == "__main__":
     print()
 
     length_hint_char = (
-        "✅" if length_score == 2 else "🟨" if length_score == 0 else "❌"
+        "✅"
+        if scores["length_score"] == 2
+        else "🟨" if scores["length_score"] == 0 else "❌"
     )
     print(
         f"[{length_hint_char}] Current Password length: {len(usr_password)}, Recommended length is 16+ for strong passwords and 8+ minimum"
     )
+
+
+def generate_json(scores: dict[str, int], strength: StrengthScore) -> None:
+    print(json.dumps({"strength": strength, "scores": scores}, indent=4))
+
+
+def main(usr_password: str, json: bool = False) -> None:
+
+    scores: dict[str, int] = {
+        "length_score": check_length(usr_password),
+        "uppercase_score": has_upper(usr_password),
+        "lowercase_score": has_lower(usr_password),
+        "digit_score": has_digits(usr_password),
+        "special_char_score": has_special(usr_password),
+        "common_password": check_list(usr_password, "./password.txt"),
+        "Entropy": 0,
+    }
+
+    total_score = sum(scores.values())
+
+    strength: StrengthScore = (
+        "Strong" if total_score == 6 else "Medium" if total_score > 2 else "Weak"
+    )
+    if scores["length_score"] == -2 or scores["common_password"]:
+        strength = "Weak"
+
+    generate_json(scores, strength)
+
+
+if __name__ == "__main__":
+    usr_password: str = getpass("Enter password to verify: ")
+    main(usr_password)
