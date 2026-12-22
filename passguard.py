@@ -45,9 +45,8 @@ def consecutive_pattern(pw: str) -> bool:
 
 def year_check(pw: str) -> bool:
     # Checks for years between 1950 -> 2050
-    matches = re.findall(r"(\d{4})", pw)
+    matches = re.findall(r"(?=(\d{4}))", pw)
     if matches:
-        print(matches)
         return any(1950 <= int(match) <= 2050 for match in matches)
     return False
 
@@ -81,7 +80,7 @@ def check_list(pw: str, file_name: str):
     try:
         with open(file_name, "r") as file:
             if any(
-                line in pw.lower() for line in file.read().splitlines(False) if line
+                line in pw.lower() for line in file.read().splitlines(False) if len(line) >= 3
             ):
                 return True
         return False
@@ -144,9 +143,10 @@ def generate_report(scores: dict[str, int | bool], strength: StrengthScore):
         print("\033[91m[!] Password contains a keyboard pattern\033[0m")
 
 
+    print('\n[!] Entropy')
     print(f"[#] Estimated Entropy: {scores['entropy_score']} bits")
-    print(f"[#] Estimated time to guess: {format_time(pow(2, scores['entropy_score']-1) // 1_000_000_000)} \n")
-    print('[!] Time estimate is reduced by patterns and wordlists\n')
+    print(f"[#] Estimated time to guess: {format_time(pow(2, scores['entropy_score']-1) // 10_000_000_000)} at 10 billion guesses/sec")
+    print('[?] Time estimate is reduced by patterns and wordlists\n')
 
     length_hint_char = (
         "✅"
@@ -198,5 +198,4 @@ def main(
 
 if __name__ == "__main__":
     usr_password: str = getpass("Enter password to verify: ")
-    print(year_check(usr_password))
     main(usr_password)

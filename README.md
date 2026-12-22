@@ -32,6 +32,7 @@ If a password.txt file is present in the current directory it is used as wordlis
 ### Week 2:
 - Calculates password entropy in bits
 - Improves wordlist check to catch common words in the password
+    - Only checks if match is longer than 3 characters
 - Added checks for:
     - Repeating characters (atleast 3)
     - Consecutive characters (atleast 3)
