@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 from getpass import getpass
 from typing import Literal
-import json
+from datetime import timedelta
+import json, math, re
 
 type StrengthScore = Literal["Weak", "Medium", "Strong"]
 
@@ -30,15 +31,86 @@ def check_length(pw: str) -> int:
     return 2
 
 
+def repeating_pattern(pw: str) -> bool:
+    return re.search(r"(.)\1{2}", pw) is not None
+
+
+def consecutive_pattern(pw: str) -> bool:
+    for i in range(len(pw) - 2):
+        n1, n2, n3 = [ord(el.lower()) for el in pw[i : i + 3]]
+        if (n1 + 1 == n2 and n2 + 1 == n3) or (n3+1 == n2 and n2+1 == n1):
+            return True
+    return False
+
+
+def year_check(pw: str) -> bool:
+    # Checks for years between 1950 -> 2050
+    matches = re.findall(r"(\d{4})", pw)
+    if matches:
+        print(matches)
+        return any(1950 <= int(match) <= 2050 for match in matches)
+    return False
+
+
+def entropy_entropy(pw_len: int, scores: dict[str, int | bool]):
+    # Assumes ascii only
+    poolsize = 0
+    if scores["lowercase_score"]:
+        poolsize += 26
+    if scores["uppercase_score"]:
+        poolsize += 26
+    if scores["digit_score"]:
+        poolsize += 10
+    if scores["special_char_score"]:
+        poolsize += 32
+
+    return int(pw_len * math.log2(poolsize))
+
+def keyboard_pattern(pw:str) -> bool:
+    keyboard_string_map = "`1234567890-=qwertyuiop[]\\asdfghjkl;'zxcvbnm,./"
+
+    for i in range(len(pw)-2):
+        sub = pw[i:i+3]
+        if sub.lower() in keyboard_string_map:
+            return True
+
+    return False
+
+
 def check_list(pw: str, file_name: str):
     try:
         with open(file_name, "r") as file:
-            if any(pw == line for line in file.read().splitlines(False) if line):
+            if any(
+                line in pw.lower() for line in file.read().splitlines(False) if line
+            ):
                 return True
         return False
     except:
         print(f"\n\033[91m[!] Error loading password list: {file_name}\033[0m")
         return False
+
+def format_time(seconds: int) -> str:
+
+    years, rem = divmod(seconds, 60*60*24*31*12)
+    months, rem = divmod(rem, 60*60*24*31)
+    days, rem = divmod(rem, 60*60*24)
+    hours, rem = divmod(rem, 60*60)
+    minutes, seconds = divmod(rem, 60)
+
+    formated_time = ""
+
+    if years and years > 10_000: return f"{years:.2e} Years"
+
+    if years: formated_time += f"{years} Years "
+    if months: formated_time += f"{months} Months "
+    if days: formated_time += f"{days} Days "
+    if hours: formated_time += f"{hours} Hours "
+    if minutes: formated_time += f"{minutes} Minutes "
+    if seconds: formated_time += f"{seconds} Seconds "
+
+    if not formated_time: formated_time = "0 Seconds"
+
+    return formated_time
 
 
 def generate_report(scores: dict[str, int | bool], strength: StrengthScore):
@@ -48,9 +120,6 @@ def generate_report(scores: dict[str, int | bool], strength: StrengthScore):
         + f"=============================\n\n"
         + f"[#] Hints",
     )
-
-    if scores["common_password"]:
-        print("\n\033[91m[!] Password is too common try another\033[0m\n")
 
     for name, score in {
         "Uppercase": scores["uppercase_score"],
@@ -62,7 +131,22 @@ def generate_report(scores: dict[str, int | bool], strength: StrengthScore):
             f"[{ "✅" if score else "❌" }] {name} character{" not " if not score else " "}in password"
         )
 
-    print()
+    print("\n[!] Warnings")
+    if scores["common_password"]:
+        print("\033[91m[!] Password contains a common word\033[0m")
+    if scores["year_check"]:
+        print("\033[91m[!] Password contains a year\033[0m")
+    if scores["repeating_char"]:
+        print("\033[91m[!] Password contains repeating characters\033[0m")
+    if scores["consecutive_pattern"]:
+        print("\033[91m[!] Password contains consecutive characters\033[0m")
+    if scores["keyboard_pattern"]:
+        print("\033[91m[!] Password contains a keyboard pattern\033[0m")
+
+
+    print(f"[#] Estimated Entropy: {scores['entropy_score']} bits")
+    print(f"[#] Estimated time to guess: {format_time(pow(2, scores['entropy_score']-1) // 1_000_000_000)} \n")
+    print('[!] Time estimate is reduced by patterns and wordlists\n')
 
     length_hint_char = (
         "✅"
@@ -74,20 +158,28 @@ def generate_report(scores: dict[str, int | bool], strength: StrengthScore):
     )
 
 
-def generate_json(scores: dict[str, int], strength: StrengthScore) -> None:
-    print(json.dumps({"strength": strength, "scores": scores}, indent=4))
+def generate_json(
+    scores: dict[str, int], strength: StrengthScore
+) -> dict[str, StrengthScore | dict[str, int | bool]]:
+    return {"strength": strength, "scores": scores}
 
 
-def main(usr_password: str, json: bool = False) -> None:
+def main(
+    usr_password: str, json: bool = False
+) -> None | dict[str, StrengthScore | dict[str, int | bool]]:
 
-    scores: dict[str, int] = {
+    scores: dict[str, int | bool] = {
         "length_score": check_length(usr_password),
         "uppercase_score": has_upper(usr_password),
         "lowercase_score": has_lower(usr_password),
         "digit_score": has_digits(usr_password),
         "special_char_score": has_special(usr_password),
-        "common_password": check_list(usr_password, "./password.txt"),
-        "Entropy": 0,
+        "repeating_char": repeating_pattern(usr_password) * -5,
+        "consecutive_pattern": consecutive_pattern(usr_password) * -5,
+        "common_password": check_list(usr_password, "./password.txt") * -5,
+        "year_check": year_check(usr_password) * -5,
+        "keyboard_pattern": keyboard_pattern(usr_password) * -5,
+        "entropy_score": 0,
     }
 
     total_score = sum(scores.values())
@@ -95,12 +187,16 @@ def main(usr_password: str, json: bool = False) -> None:
     strength: StrengthScore = (
         "Strong" if total_score == 6 else "Medium" if total_score > 2 else "Weak"
     )
-    if scores["length_score"] == -2 or scores["common_password"]:
-        strength = "Weak"
 
-    generate_json(scores, strength)
+    scores["entropy_score"] = entropy_entropy(len(usr_password), scores)
+
+    if json:
+        return generate_json(scores, strength)
+    else:
+        generate_report(scores, strength)
 
 
 if __name__ == "__main__":
     usr_password: str = getpass("Enter password to verify: ")
+    print(year_check(usr_password))
     main(usr_password)

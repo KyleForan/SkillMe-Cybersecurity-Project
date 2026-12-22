@@ -5,7 +5,7 @@ Kyle Foran
 ## Legal and Ethics Notice
 Scanning or attacking systems you do not own or have written permission to test is illegal, and this project only runs on your own machine.
   
-Included password.txt is the first 100 entries of [Passwords/Common-Credentials/Pwdb_top-1000.txt](https://github.com/danielmiessler/SecLists/blob/master/Passwords/Common-Credentials/Pwdb_top-1000.txt)  from [SecLists](https://github.com/danielmiessler/SecLists/)  
+Included password.txt is [common.txt](https://github.com/huntergregal/wordlists/blob/master/common.txt)  from [wordlists](https://github.com/huntergregal/wordlists)  
 # Guide
 ## Usage:
 `python ./passguard.py`
@@ -14,6 +14,32 @@ The script takes a password and scores it's strength based on length, uppercase,
 Outputs a score \['Weak', 'Medium' or 'Strong'\] and clearly labels which requirements were not met.  
   
 If a password.txt file is present in the current directory it is used as wordlist to check password against.
+
+## Features
+### Week 1:
+- Securely accepts passwords with getpass function
+- Runs checks to build a score
+    - Length
+    - Wordlist check
+    - Character type:
+        - lowercase
+        - uppercase
+        - digits
+        - special characters
+- Maps a label on total score - Weak, Medium or Strong
+- Displays a neatly formatted report with hints on how to improve password
+
+### Week 2:
+- Calculates password entropy in bits
+- Improves wordlist check to catch common words in the password
+- Added checks for:
+    - Repeating characters (atleast 3)
+    - Consecutive characters (atleast 3)
+    - Years (between 1950 and 2050)
+    - Keyboard sequences (atleast 3)
+- Added tests for all check functions and main
+- Added estimated time to crack password using entropy
+    - Does not take checks into consideration
 
 ## Internship
 
