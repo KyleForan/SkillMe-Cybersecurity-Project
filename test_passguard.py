@@ -1,4 +1,4 @@
-import json
+import json, mock
 
 from passguard import (
     StrengthScore,
@@ -12,6 +12,9 @@ from passguard import (
     check_length,
     year_check,
     keyboard_pattern,
+    check_pwned,
+    get_hash,
+    get_suffuxes,
     main,
 )
 
@@ -84,6 +87,7 @@ def test_year_check():
     assert year_check("2032") == True
     assert year_check("1984") == True
 
+
 def test_keyboard_pattern():
     assert keyboard_pattern("asdfg") == True
     assert keyboard_pattern("asjdjhasfjjnghjk") == True
@@ -92,6 +96,22 @@ def test_keyboard_pattern():
 
     assert keyboard_pattern("adgvdj") == False
     assert keyboard_pattern("") == False
+
+
+def test_api_call():
+    import passguard
+
+    fake_response = {
+        "e23bd5b727046a9e3b4b7db57bd8d6ee684".upper(): 2021671,
+        "50b79973e5e455cb4101d0bda6847966c8b".upper(): 62082,
+    }
+
+    with mock.patch("passguard.get_suffuxes", return_value=fake_response) as mock_patch:
+        assert check_pwned("pass") == 2021671
+        assert check_pwned("abc123!") == 62082
+        assert check_pwned("passguard_mock_test") is None
+
+        assert mock_patch.call_count == 3
 
 
 def test_main():

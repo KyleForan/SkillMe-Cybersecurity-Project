@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
+
 from getpass import getpass
+from hashlib import sha1
 from typing import Literal
-from datetime import timedelta
-import json, math, re
+import json, math, re, requests
 
 type StrengthScore = Literal["Weak", "Medium", "Strong"]
 
@@ -38,7 +39,7 @@ def repeating_pattern(pw: str) -> bool:
 def consecutive_pattern(pw: str) -> bool:
     for i in range(len(pw) - 2):
         n1, n2, n3 = [ord(el.lower()) for el in pw[i : i + 3]]
-        if (n1 + 1 == n2 and n2 + 1 == n3) or (n3+1 == n2 and n2+1 == n1):
+        if (n1 + 1 == n2 and n2 + 1 == n3) or (n3 + 1 == n2 and n2 + 1 == n1):
             return True
     return False
 
@@ -65,11 +66,12 @@ def entropy_entropy(pw_len: int, scores: dict[str, int | bool]):
 
     return int(pw_len * math.log2(poolsize))
 
-def keyboard_pattern(pw:str) -> bool:
+
+def keyboard_pattern(pw: str) -> bool:
     keyboard_string_map = "`1234567890-=qwertyuiop[]\\asdfghjkl;'zxcvbnm,./"
 
-    for i in range(len(pw)-2):
-        sub = pw[i:i+3]
+    for i in range(len(pw) - 2):
+        sub = pw[i : i + 3]
         if sub.lower() in keyboard_string_map:
             return True
 
@@ -80,7 +82,9 @@ def check_list(pw: str, file_name: str):
     try:
         with open(file_name, "r") as file:
             if any(
-                line in pw.lower() for line in file.read().splitlines(False) if len(line) >= 3
+                line in pw.lower()
+                for line in file.read().splitlines(False)
+                if len(line) >= 3
             ):
                 return True
         return False
@@ -88,33 +92,88 @@ def check_list(pw: str, file_name: str):
         print(f"\n\033[91m[!] Error loading password list: {file_name}\033[0m")
         return False
 
+
 def format_time(seconds: int) -> str:
 
-    years, rem = divmod(seconds, 60*60*24*31*12)
-    months, rem = divmod(rem, 60*60*24*31)
-    days, rem = divmod(rem, 60*60*24)
-    hours, rem = divmod(rem, 60*60)
+    years, rem = divmod(seconds, 60 * 60 * 24 * 31 * 12)
+    months, rem = divmod(rem, 60 * 60 * 24 * 31)
+    days, rem = divmod(rem, 60 * 60 * 24)
+    hours, rem = divmod(rem, 60 * 60)
     minutes, seconds = divmod(rem, 60)
 
     formated_time = ""
 
-    if years and years > 10_000: return f"{years:.2e} Years"
+    if years and years > 10_000:
+        return f"{years:.2e} Years"
 
-    if years: formated_time += f"{years} Years "
-    if months: formated_time += f"{months} Months "
-    if days: formated_time += f"{days} Days "
-    if hours: formated_time += f"{hours} Hours "
-    if minutes: formated_time += f"{minutes} Minutes "
-    if seconds: formated_time += f"{seconds} Seconds "
+    if years:
+        formated_time += f"{years} Years "
+    if months:
+        formated_time += f"{months} Months "
+    if days:
+        formated_time += f"{days} Days "
+    if hours:
+        formated_time += f"{hours} Hours "
+    if minutes:
+        formated_time += f"{minutes} Minutes "
+    if seconds:
+        formated_time += f"{seconds} Seconds "
 
-    if not formated_time: formated_time = "0 Seconds"
+    if not formated_time:
+        formated_time = "0 Seconds"
 
     return formated_time
 
 
-def generate_report(scores: dict[str, int | bool], strength: StrengthScore):
+def get_hash(pw: str) -> str:
+    return sha1(pw.encode()).hexdigest().upper()
+
+
+# TODO: Create tempory chache for pwnedpasswords api call
+def temp_cache(func):
+    def inner(*args, **kwargs):
+        return func(*args, **kwargs)
+
+    return inner
+
+
+@temp_cache
+def get_suffuxes(prefix: str) -> dict[str, int]:
+
+    try:
+        base_url = "https://api.pwnedpasswords.com/range/"
+        response = requests.get(f"{base_url}{prefix}", timeout=5)
+    except:
+        print(f"\n[!] Could not connect to pwnedpasswords for breach check")
+        return {}
+
+    if response.status_code != 200:
+        return {}
+
+    results: dict[str, int] = {}
+    raw_result = response.text
+    for line in raw_result.splitlines(False):
+        if not line or line.count(":") != 1:
+            continue
+        suffix, num = line.split(":")
+        results[suffix] = int(num)
+
+    return results
+
+
+def check_pwned(pw: str) -> None | int:
+
+    hash = get_hash(pw)
+    prefix, suffix = hash[:5], hash[5:]
+
+    results = get_suffuxes(prefix)
+    return results.get(suffix, None)
+
+
+def generate_report(hash: str, scores: dict[str, int | bool], strength: StrengthScore):
     print(
         f"\n=============================\n"
+        + f"Password hash: {hash}\n"
         + f"Password Strength: {strength}\n"
         + f"=============================\n\n"
         + f"[#] Hints",
@@ -141,12 +200,17 @@ def generate_report(scores: dict[str, int | bool], strength: StrengthScore):
         print("\033[91m[!] Password contains consecutive characters\033[0m")
     if scores["keyboard_pattern"]:
         print("\033[91m[!] Password contains a keyboard pattern\033[0m")
+    if scores["been_pwned"]:
+        print(
+            f"\033[91m[!] Password has been breached {scores["been_pwned"] * -1} times\033[0m"
+        )
 
-
-    print('\n[!] Entropy')
+    print("\n[!] Entropy")
     print(f"[#] Estimated Entropy: {scores['entropy_score']} bits")
-    print(f"[#] Estimated time to guess: {format_time(pow(2, scores['entropy_score']-1) // 10_000_000_000)} at 10 billion guesses/sec")
-    print('[?] Time estimate is reduced by patterns and wordlists\n')
+    print(
+        f"[#] Estimated time to guess: {format_time(pow(2, scores['entropy_score']-1) // 10_000_000_000)} at 10 billion guesses/sec"
+    )
+    print("[?] Time estimate is reduced by patterns and wordlists\n")
 
     length_hint_char = (
         "✅"
@@ -159,7 +223,7 @@ def generate_report(scores: dict[str, int | bool], strength: StrengthScore):
 
 
 def generate_json(
-    scores: dict[str, int], strength: StrengthScore
+    hash: str, scores: dict[str, int], strength: StrengthScore
 ) -> dict[str, StrengthScore | dict[str, int | bool]]:
     return {"strength": strength, "scores": scores}
 
@@ -179,6 +243,7 @@ def main(
         "common_password": check_list(usr_password, "./password.txt") * -5,
         "year_check": year_check(usr_password) * -5,
         "keyboard_pattern": keyboard_pattern(usr_password) * -5,
+        "been_pwned": (check_pwned(usr_password) or 0) * -1,
         "entropy_score": 0,
     }
 
@@ -191,9 +256,9 @@ def main(
     scores["entropy_score"] = entropy_entropy(len(usr_password), scores)
 
     if json:
-        return generate_json(scores, strength)
+        return generate_json(get_hash(usr_password), scores, strength)
     else:
-        generate_report(scores, strength)
+        generate_report(get_hash(usr_password), scores, strength)
 
 
 if __name__ == "__main__":
