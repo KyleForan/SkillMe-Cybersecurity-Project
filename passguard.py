@@ -3,7 +3,8 @@
 from getpass import getpass
 from hashlib import sha1
 from typing import Literal
-import json, math, re, requests
+from pathlib import Path
+import json, math, re, requests, tempfile
 
 type StrengthScore = Literal["Weak", "Medium", "Strong"]
 
@@ -129,10 +130,27 @@ def get_hash(pw: str) -> str:
     return sha1(pw.encode()).hexdigest().upper()
 
 
-# TODO: Create tempory chache for pwnedpasswords api call
 def temp_cache(func):
-    def inner(*args, **kwargs):
-        return func(*args, **kwargs)
+    tempdir = Path(tempfile.gettempdir())
+    # tempfile_path = f"{tempdir}/passguard.cache"
+    tempfile_path = tempdir / "passguard.cache"
+    try:
+        with open(tempfile_path, "r") as file:
+            cache: dict[str, dict[str, int]] = json.load(file)
+    except FileNotFoundError:
+        cache: dict[str, dict[str, int]] = {}
+    # TODO: handle other file errors
+
+    def save_changes(cache: dict[str, dict[str, int]]):
+        with open(tempfile_path, "w") as file:
+            json.dump(cache, file)
+
+    def inner(prefix: str):
+        if prefix not in cache:
+            cache[prefix] = func(prefix)
+            save_changes(cache)
+
+        return cache[prefix]
 
     return inner
 

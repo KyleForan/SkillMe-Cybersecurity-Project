@@ -7,6 +7,16 @@ Scanning or attacking systems you do not own or have written permission to test 
   
 Included password.txt is [common.txt](https://github.com/huntergregal/wordlists/blob/master/common.txt)  from [wordlists](https://github.com/huntergregal/wordlists)  
 # Guide
+## Requirements
+```
+[tool]
+requests
+
+[testing]
+pytest
+mock
+
+```
 ## Usage:
 `python ./passguard.py`
   
@@ -41,6 +51,15 @@ If a password.txt file is present in the current directory it is used as wordlis
 - Added tests for all check functions and main
 - Added estimated time to crack password using entropy
     - Does not take checks into consideration
+
+### Week 3:
+- Hashes the password with SHA-1 and displays the hash
+- Queries pwnedpasswords with the first 5 characters of the hash hex
+- If match is found displays the number of breaches and reduces the total score
+- Custom cache function to return repeated hash prefixes 
+- Added tests for pwnedpasswords query using mock patches
+    - No internet required for tests.
+- Tool works without internet or cache file
 
 ## Internship
 

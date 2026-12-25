@@ -1,4 +1,5 @@
-import json, mock
+from unittest import mock
+import json
 
 from passguard import (
     StrengthScore,
