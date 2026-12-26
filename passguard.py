@@ -132,14 +132,14 @@ def get_hash(pw: str) -> str:
 
 def temp_cache(func):
     tempdir = Path(tempfile.gettempdir())
-    # tempfile_path = f"{tempdir}/passguard.cache"
     tempfile_path = tempdir / "passguard.cache"
+
     try:
         with open(tempfile_path, "r") as file:
             cache: dict[str, dict[str, int]] = json.load(file)
+
     except FileNotFoundError:
         cache: dict[str, dict[str, int]] = {}
-    # TODO: handle other file errors
 
     def save_changes(cache: dict[str, dict[str, int]]):
         with open(tempfile_path, "w") as file:
