@@ -5,18 +5,18 @@ import tempfile, json, requests
 from secrets import choice
 
 
-def generate_password(num_words: int, seperator: str) -> str:
+def generate_password(num_words: int, seperator: str, capitals: bool, nums: bool) -> str:
     wordlist = (
         Path(__file__).resolve().parent.parent / "wordlist" / "eff_large_wordlist.txt"
     )
-    password = seperator[1].join(
-        [
-            secrets.choice(wordlist.read_text().splitlines(False)).split()[-1].capitalize() + str(secrets.randbelow(100))
-            for _ in range(num_words)
-        ]
-    )
+    words: list[str] = [
+        secrets.choice(wordlist.read_text().splitlines(False)).split().pop() for _ in range(num_words)
+    ]
 
-    return password
+    if capitals: words = [el.capitalize() for el in words]
+    if nums: words = [str(secrets.randbelow(100))] + words + [str(secrets.randbelow(100))]
+
+    return seperator[1].join(words)
 
 
 def format_time(seconds: int) -> str:

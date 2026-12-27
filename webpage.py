@@ -1,7 +1,9 @@
 from src import password_scorer, utils
 from src.password_scorer import PasswordScores
 
+from streamlit.components.v2 import component
 import streamlit as st
+import json
 
 
 def clear_pass():
@@ -9,25 +11,70 @@ def clear_pass():
 
 
 def set_password():
-    password = utils.generate_password(
-        st.session_state.num_words, st.session_state.seperator_char
-    )
+    def get_pass(password: str) -> PasswordScores: 
+        return PasswordScores(password)
+
+    password = "1"
+    password_score = get_pass(password)
+
+
+    with st.spinner("Generating secure password..."):
+        while password_score.common_password != 0 or password == "1":
+            password = utils.generate_password(
+                st.session_state.num_words,
+                st.session_state.seperator_char,
+                st.session_state.upper,
+                st.session_state.nums,
+            )
+            password_score = PasswordScores(password)
+
+            if not st.session_state.guarentee:
+                break
+
     st.session_state.password = password
 
 
 st.title("Passguard Web Page")
-password = st.text_input("Enter Password", type="password", key="password")
 
-gen_left, gen_right, clear = st.columns([2, 1, 1])
+password = st.text_input("", type="password", key="password")
+
+gen_left, gen_right, copy = st.columns([2, 1, 1])
 with gen_left.popover("Generation Options", width="stretch"):
-    st.slider("Number of words", 3, 8, 5, key="num_words")
+    st.slider("Number of words", 1, 5, 3, key="num_words")
     st.selectbox(
         "Seperator",
         ["[-] Hyphen", "[_] Underscore", "[,] Comma", "[.] Dot", "[ ] Space"],
         key="seperator_char",
     )
+    pl, pr = st.columns(2)
+    pl.checkbox("Uppercase", width="stretch", key="upper", value=True)
+    pr.checkbox("Numbers", width="stretch", key="nums", value=True)
+    st.checkbox("Guarentee secure", key="guarentee")
+    st.warning("Longer word count can take a while to generate a secure password")
+
 gen_right.button("Generate Password", on_click=set_password, width="stretch")
-clear.button("Clear", width="stretch", on_click=clear_pass)
+
+with copy:
+    component(
+        "copy_password",
+        html="<button>📋 Copy password</button>",
+        css="button { width: 100%; padding: 0.5rem; cursor: pointer; }",
+        js="""
+        export default ({ data, parentElement }) => {
+            const button = parentElement.querySelector("button");
+            button.textContent = "📋 Copy password";
+            button.onclick = async () => {
+                try {
+                    await navigator.clipboard.writeText(data);
+                    button.textContent = "✅ Copied";
+                } catch {
+                    button.textContent = "❌ Copy failed";
+                }
+            };
+        };
+        """,
+    )(data=password)
+
 
 if not password:
     st.info("Enter a password to be evaluated")
@@ -38,14 +85,11 @@ with st.spinner("Evaluating..."):
 
 strength = scores.strength_label()
 
-if strength == "Strong":
-    st.success(strength)
+score = max(0, min(scores.total_score(), 6))  # penalties can go below 0
+colour = {"Strong": "green", "Medium": "orange", "Weak": "red"}[strength]
 
-if strength == "Medium":
-    st.warning(strength)
+st.progress(score / 6, text=f":{colour}[{strength}]")
 
-if strength == "Weak":
-    st.error(strength)
 
 st.subheader("Hints")
 hints = {
