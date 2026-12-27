@@ -2,7 +2,9 @@ from . import utils
 
 from typing import Literal
 import json, math, re
+
 type StrengthScore = Literal["Weak", "Medium", "Strong"]
+
 
 class PasswordScores:
     def __init__(self, password: str) -> None:

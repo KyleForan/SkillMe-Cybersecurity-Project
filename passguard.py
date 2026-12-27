@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
 
+from src import utils
+from src.password_scorer import PasswordScores, StrengthScore
 
 from getpass import getpass
 from pathlib import Path
 import sys
 
-ROOT_DIR = str(Path(__file__).resolve().parent)
-if ROOT_DIR not in sys.path:
-    sys.path.insert(0, ROOT_DIR)
 
-from src import utils
-from src.password_scorer import PasswordScores, StrengthScore
-
-def generate_report(hash: str, scores_obj: dict[str, int | bool], strength: StrengthScore):
+def generate_report(
+    hash: str, scores_obj: dict[str, int | bool], strength: StrengthScore
+):
     scores = vars(scores_obj)
 
     print(

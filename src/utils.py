@@ -1,7 +1,7 @@
-
 from hashlib import sha1
 from pathlib import Path
 import tempfile, json, requests
+
 
 def format_time(seconds: int) -> str:
 
@@ -11,28 +11,28 @@ def format_time(seconds: int) -> str:
     hours, rem = divmod(rem, 60 * 60)
     minutes, seconds = divmod(rem, 60)
 
-    formated_time = ""
+    formated_time = []
 
     if years and years > 10_000:
         return f"{years:.2e} Years"
 
     if years:
-        formated_time += f"{years} Years "
+        formated_time.append(f"{years} Years ")
     if months:
-        formated_time += f"{months} Months "
+        formated_time.append(f"{months} Months ")
     if days:
-        formated_time += f"{days} Days "
+        formated_time.append(f"{days} Days ")
     if hours:
-        formated_time += f"{hours} Hours "
+        formated_time.append(f"{hours} Hours ")
     if minutes:
-        formated_time += f"{minutes} Minutes "
+        formated_time.append(f"{minutes} Minutes ")
     if seconds:
-        formated_time += f"{seconds} Seconds "
+        formated_time.append(f"{seconds} Seconds ")
 
     if not formated_time:
-        formated_time = "0 Seconds"
+        formated_time = ["0 Seconds"]
 
-    return formated_time
+    return "".join(formated_time[:3])
 
 
 def get_hash(pw: str) -> str:

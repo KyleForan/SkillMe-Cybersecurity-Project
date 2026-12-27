@@ -1,25 +1,8 @@
+from passguard import main
+from src.password_scorer import PasswordScores
+
 from unittest import mock
 import json
-
-from passguard import (
-#     StrengthScore,
-#     generate_json,
-#     has_upper,
-#     has_lower,
-#     has_digits,
-#     has_special,
-#     consecutive_pattern,
-#     repeating_pattern,
-#     check_length,
-#     year_check,
-#     keyboard_pattern,
-#     check_pwned,
-#     get_hash,
-#     get_suffuxes,
-    main,
-)
-
-from src.password_scorer import PasswordScores
 
 
 def test_has_upper():
