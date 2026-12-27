@@ -7,16 +7,21 @@ Scanning or attacking systems you do not own or have written permission to test 
   
 Included password.txt is [common.txt](https://github.com/huntergregal/wordlists/blob/master/common.txt)  from [wordlists](https://github.com/huntergregal/wordlists)  
 # Guide
-## Requirements
+## Installation
 ```
-[tool]
-requests
+git clone https://github.com/KyleForan/SkillMe-Cybersecurity-Project passguard
+cd passguard
 
-[testing]
-pytest
-mock
+python -m venv venv
 
+# Macos/Linux
+source ./venv/bin/activate
+# Windows
+venv\bin\activate
+
+pip install -r ./requirements.txt
 ```
+  
 ## Usage:
 `python ./passguard.py`
   

@@ -2,101 +2,103 @@ from unittest import mock
 import json
 
 from passguard import (
-    StrengthScore,
-    generate_json,
-    has_upper,
-    has_lower,
-    has_digits,
-    has_special,
-    consecutive_pattern,
-    repeating_pattern,
-    check_length,
-    year_check,
-    keyboard_pattern,
-    check_pwned,
-    get_hash,
-    get_suffuxes,
+#     StrengthScore,
+#     generate_json,
+#     has_upper,
+#     has_lower,
+#     has_digits,
+#     has_special,
+#     consecutive_pattern,
+#     repeating_pattern,
+#     check_length,
+#     year_check,
+#     keyboard_pattern,
+#     check_pwned,
+#     get_hash,
+#     get_suffuxes,
     main,
 )
 
+from src.password_scorer import PasswordScores
+
 
 def test_has_upper():
-    assert has_upper("AaA") == True
-    assert has_upper("a") == False
-    assert has_upper("") == False
-    assert has_upper("12&&2") == False
+    assert PasswordScores("AaA").uppercase_score == True
+    assert PasswordScores("a").uppercase_score == False
+    assert PasswordScores("").uppercase_score == False
+    assert PasswordScores("12&&2").uppercase_score == False
 
 
 def test_has_lower():
-    assert has_lower("AaA") == True
-    assert has_lower("A") == False
-    assert has_lower("") == False
-    assert has_lower("12&&2") == False
+    assert PasswordScores("AaA").lowercase_score == True
+    assert PasswordScores("A").lowercase_score == False
+    assert PasswordScores("").lowercase_score == False
+    assert PasswordScores("12&&2").lowercase_score == False
 
 
 def test_has_digits():
-    assert has_digits("A123A") == True
-    assert has_digits("A") == False
-    assert has_digits("") == False
-    assert has_digits("q&*asfjadnkdjn)") == False
+    assert PasswordScores("A123A").digit_score == True
+    assert PasswordScores("A").digit_score == False
+    assert PasswordScores("").digit_score == False
+    assert PasswordScores("q&*asfjadnkdjn)").digit_score == False
 
 
 def test_has_special():
-    assert has_special("kasojf!oij") == True
-    assert has_special("A") == False
-    assert has_special("") == False
-    assert has_special("122askabASJN") == False
+    assert PasswordScores("kasojf!oij").special_char_score == True
+    assert PasswordScores("A").special_char_score == False
+    assert PasswordScores("").special_char_score == False
+    assert PasswordScores("122askabASJN").special_char_score == False
 
 
 def test_consecutive_pattern():
-    assert consecutive_pattern("ABCD") == True
-    assert consecutive_pattern("abcd") == True
-    assert consecutive_pattern("AbCd") == True
-    assert consecutive_pattern("1234") == True
-    assert consecutive_pattern("3210") == True
+    assert PasswordScores("ABCD").consecutive_pattern_score == -5
+    assert PasswordScores("abcd").consecutive_pattern_score == -5
+    assert PasswordScores("AbCd").consecutive_pattern_score == -5
+    assert PasswordScores("1234").consecutive_pattern_score == -5
+    assert PasswordScores("3210").consecutive_pattern_score == -5
 
-    assert consecutive_pattern("asdapfofeke") == False
-    assert consecutive_pattern("") == False
+    assert PasswordScores("asdapfofeke").consecutive_pattern_score == 0
+    assert PasswordScores("").consecutive_pattern_score == 0
 
 
 def test_repeating_pattern():
-    assert repeating_pattern("aaa") == True
-    assert repeating_pattern("babbbb") == True
-    assert repeating_pattern("BABBB") == True
-    assert repeating_pattern("12222345") == True
-    assert repeating_pattern("Hello!!!") == True
+    assert PasswordScores("aaa").repeating_char == -5
+    assert PasswordScores("babbbb").repeating_char == -5
+    assert PasswordScores("BABBB").repeating_char == -5
+    assert PasswordScores("12222345").repeating_char == -5
+    assert PasswordScores("Hello!!!").repeating_char == -5
 
-    assert repeating_pattern("HHello1223!!") == False
-    assert repeating_pattern("") == False
+    assert PasswordScores("HHello1223!!").repeating_char == 0
+    assert PasswordScores("").repeating_char == 0
 
 
 def test_check_length():
-    assert check_length("") == -2
-    assert check_length("a" * 2) == -2
-    assert check_length("a" * 8) == 0
-    assert check_length("a" * 9) == 0
-    assert check_length("a" * 16) == 2
-    assert check_length("a" * 18) == 2
+    assert PasswordScores("").length_score == -2
+    assert PasswordScores("a" * 2).length_score == -2
+    assert PasswordScores("a" * 8).length_score == 0
+    assert PasswordScores("a" * 9).length_score == 0
+    assert PasswordScores("a" * 16).length_score == 2
+    assert PasswordScores("a" * 18).length_score == 2
 
 
 def test_year_check():
-    assert year_check("") == False
-    assert year_check("abcd") == False
-    assert year_check("1234") == False
+    assert PasswordScores("").year_check_score == False
+    assert PasswordScores("abcd").year_check_score == False
+    assert PasswordScores("1234").year_check_score == False
 
-    assert year_check("2004") == True
-    assert year_check("2032") == True
-    assert year_check("1984") == True
+    assert PasswordScores("2004").year_check_score == -5
+    assert PasswordScores("2032").year_check_score == -5
+    assert PasswordScores("1984").year_check_score == -5
 
 
 def test_keyboard_pattern():
-    assert keyboard_pattern("asdfg") == True
-    assert keyboard_pattern("asjdjhasfjjnghjk") == True
-    assert keyboard_pattern("ajcywop[]a") == True
-    assert keyboard_pattern("a567") == True
+    assert PasswordScores("asdfg").keyboard_pattern_score == -5
+    assert PasswordScores("asjdjhasfjjnghjk").keyboard_pattern_score == -5
+    assert PasswordScores("ajcywop[]a").keyboard_pattern_score == -5
+    assert PasswordScores("a567").keyboard_pattern_score == -5
 
-    assert keyboard_pattern("adgvdj") == False
-    assert keyboard_pattern("") == False
+    assert PasswordScores("adgvdj").keyboard_pattern_score == False
+    assert PasswordScores("").keyboard_pattern_score == False
 
 
 def test_api_call():
@@ -107,10 +109,10 @@ def test_api_call():
         "50b79973e5e455cb4101d0bda6847966c8b".upper(): 62082,
     }
 
-    with mock.patch("passguard.get_suffuxes", return_value=fake_response) as mock_patch:
-        assert check_pwned("pass") == 2021671
-        assert check_pwned("abc123!") == 62082
-        assert check_pwned("passguard_mock_test") is None
+    with mock.patch("src.utils.get_suffuxes", return_value=fake_response) as mock_patch:
+        assert PasswordScores("pass").been_pwned == -2021671
+        assert PasswordScores("abc123!").been_pwned == -62082
+        assert PasswordScores("passguard_mock_test").been_pwned == 0
 
         assert mock_patch.call_count == 3
 
@@ -126,5 +128,5 @@ def test_main():
     assert type(score) == dict
 
     assert strength == "Weak"
-    assert score.get("year_check") == -5
+    assert score.get("year_check_score") == -5
     assert score.get("common_password") == -5
