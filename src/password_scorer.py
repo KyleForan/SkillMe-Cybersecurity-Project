@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from . import utils
 
 from typing import Literal
@@ -5,6 +7,7 @@ import json, math, re
 
 type StrengthScore = Literal["Weak", "Medium", "Strong"]
 
+default_wordlist = Path(__file__).resolve().parent.parent / "wordlist" / "password.txt"
 
 class PasswordScores:
     def __init__(self, password: str) -> None:
@@ -17,7 +20,7 @@ class PasswordScores:
 
         self.repeating_char = self.repeating_pattern(password) * -5
         self.consecutive_pattern_score = self.consecutive_pattern(password) * -5
-        self.common_password = self.check_list(password, "./password.txt") * -5
+        self.common_password = self.check_list(password, default_wordlist) * -2
         self.year_check_score = self.year_check(password) * -5
         self.keyboard_pattern_score = self.keyboard_pattern(password) * -5
 
@@ -115,7 +118,7 @@ class PasswordScores:
 
         return False
 
-    def check_list(self, pw: str, file_name: str) -> bool:
+    def check_list(self, pw: str, file_name: Path) -> bool:
         try:
             with open(file_name, "r") as file:
                 if any(

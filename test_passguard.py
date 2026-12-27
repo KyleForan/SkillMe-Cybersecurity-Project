@@ -112,4 +112,4 @@ def test_main():
 
     assert strength == "Weak"
     assert score.get("year_check_score") == -5
-    assert score.get("common_password") == -5
+    assert score.get("common_password") == -2

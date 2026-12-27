@@ -1,6 +1,22 @@
 from hashlib import sha1
 from pathlib import Path
+import secrets
 import tempfile, json, requests
+from secrets import choice
+
+
+def generate_password(num_words: int, seperator: str) -> str:
+    wordlist = (
+        Path(__file__).resolve().parent.parent / "wordlist" / "eff_large_wordlist.txt"
+    )
+    password = seperator[1].join(
+        [
+            secrets.choice(wordlist.read_text().splitlines(False)).split()[-1].capitalize() + str(secrets.randbelow(100))
+            for _ in range(num_words)
+        ]
+    )
+
+    return password
 
 
 def format_time(seconds: int) -> str:

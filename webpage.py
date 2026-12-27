@@ -3,8 +3,31 @@ from src.password_scorer import PasswordScores
 
 import streamlit as st
 
+
+def clear_pass():
+    st.session_state.password = ""
+
+
+def set_password():
+    password = utils.generate_password(
+        st.session_state.num_words, st.session_state.seperator_char
+    )
+    st.session_state.password = password
+
+
 st.title("Passguard Web Page")
-password = st.text_input("Enter Password", type="password")
+password = st.text_input("Enter Password", type="password", key="password")
+
+gen_left, gen_right, clear = st.columns([2, 1, 1])
+with gen_left.popover("Generation Options", width="stretch"):
+    st.slider("Number of words", 3, 8, 5, key="num_words")
+    st.selectbox(
+        "Seperator",
+        ["[-] Hyphen", "[_] Underscore", "[,] Comma", "[.] Dot", "[ ] Space"],
+        key="seperator_char",
+    )
+gen_right.button("Generate Password", on_click=set_password, width="stretch")
+clear.button("Clear", width="stretch", on_click=clear_pass)
 
 if not password:
     st.info("Enter a password to be evaluated")
