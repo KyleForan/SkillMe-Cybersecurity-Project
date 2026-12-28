@@ -36,7 +36,7 @@ def set_password():
 
 st.title("Passguard Web Page")
 
-password = st.text_input("", type="password", key="password")
+password = st.text_input("Password", type="password", key="password")
 
 gen_left, gen_right, copy = st.columns([2, 1, 1])
 with gen_left.popover("Generation Options", width="stretch"):
