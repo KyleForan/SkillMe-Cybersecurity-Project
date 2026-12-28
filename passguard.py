@@ -9,7 +9,7 @@ import sys
 
 
 def generate_report(
-    hash: str, scores_obj: dict[str, int | bool], strength: StrengthScore
+    hash: str, scores_obj: PasswordScores, strength: StrengthScore
 ):
     scores = vars(scores_obj)
 
@@ -87,4 +87,4 @@ def main(
 
 if __name__ == "__main__":
     usr_password: str = getpass("Enter password to verify: ")
-    print(main(usr_password))
+    main(usr_password)
